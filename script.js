@@ -1,6 +1,9 @@
 const keys = document.querySelectorAll('.key');
 const volumeControl = document.getElementById('volume');
-const toneControl = document.getElementById('tone');
+const transposeControl = document.getElementById('transpose');
+const octaveDownBtn = document.getElementById('octave-down');
+const octaveUpBtn = document.getElementById('octave-up');
+const labelToggleBtn = document.getElementById('label-toggle');
 const recordBtn = document.getElementById('record-btn');
 const playBtn = document.getElementById('play-btn');
 
@@ -10,7 +13,10 @@ const bgVolumeControl = document.getElementById('bg-volume');
 const bgAudio = document.getElementById('bg-audio');
 
 let volume = volumeControl.value;
-let currentTone = toneControl.value;
+let currentTranspose = parseInt(transposeControl.value);
+let currentOctaveShift = 0;
+let labelMode = 'letters'; // 'letters' or 'sargam'
+
 let isRecording = false;
 let isPlaying = false;
 let recordedNotes = [];
@@ -18,19 +24,31 @@ let recordingStartTime = 0;
 
 // Web Audio API Context
 let audioCtx;
-const activeOscillators = {};
+const activeNodes = {};
+const audioBuffers = {};
 
-// Note frequencies from C3 to C5
-const noteFrequencies = {
-    "C3": 130.81, "Db3": 138.59, "D3": 146.83, "Eb3": 155.56, "E3": 164.81, "F3": 174.61, "Gb3": 185.00, "G3": 196.00, "Ab3": 207.65, "A3": 220.00, "Bb3": 233.08, "B3": 246.94,
-    "C4": 261.63, "Db4": 277.18, "D4": 293.66, "Eb4": 311.13, "E4": 329.63, "F4": 349.23, "Gb4": 369.99, "G4": 392.00, "Ab4": 415.30, "A4": 440.00, "Bb4": 466.16, "B4": 493.88,
-    "C5": 523.25
-};
+const sampleNotes = ['C4', 'Db4', 'D4', 'Eb4', 'E4', 'F4', 'Gb4', 'G4', 'Ab4', 'A4', 'Bb4', 'B4', 'C5'];
+const allNotes = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+const sargamLabels = ["Sa", "re", "Re", "ga", "Ga", "ma", "Ma", "Pa", "dha", "Dha", "ni", "Ni"];
 
-// Initialize audio context on first interaction
-function initAudio() {
-    if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let audioInitialized = false;
+
+// Initialize audio context and load samples
+async function initAudio() {
+    if (audioInitialized) return;
+    audioInitialized = true;
+    
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    for (let note of sampleNotes) {
+        try {
+            const response = await fetch(`sounds/${note}.wav`);
+            const arrayBuffer = await response.arrayBuffer();
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+            audioBuffers[note] = audioBuffer;
+        } catch (e) {
+            console.error(`Failed to load sample ${note}:`, e);
+        }
     }
 }
 
@@ -41,9 +59,37 @@ keys.forEach(key => {
     keyMap[k] = key;
 });
 
+// Update labels based on mode
+function updateLabels() {
+    keys.forEach(key => {
+        const span = key.querySelector('.label');
+        if (labelMode === 'letters') {
+            span.textContent = key.getAttribute('data-key');
+        } else {
+            const noteStr = key.getAttribute('data-note');
+            const noteName = noteStr.slice(0, -1);
+            const index = allNotes.indexOf(noteName);
+            span.textContent = sargamLabels[index];
+        }
+    });
+}
+
 // Controls Listeners
 volumeControl.addEventListener('input', (e) => volume = e.target.value);
-toneControl.addEventListener('change', (e) => currentTone = e.target.value);
+transposeControl.addEventListener('change', (e) => {
+    currentTranspose = parseInt(e.target.value);
+});
+octaveDownBtn.addEventListener('click', () => {
+    currentOctaveShift--;
+});
+octaveUpBtn.addEventListener('click', () => {
+    currentOctaveShift++;
+});
+labelToggleBtn.addEventListener('click', () => {
+    labelMode = labelMode === 'letters' ? 'sargam' : 'letters';
+    labelToggleBtn.textContent = labelMode === 'letters' ? 'Letters' : 'Sargam';
+    updateLabels();
+});
 
 // Background Music Logic
 bgVolumeControl.addEventListener('input', (e) => {
@@ -52,7 +98,6 @@ bgVolumeControl.addEventListener('input', (e) => {
 
 toggleBgBtn.addEventListener('click', () => {
     if (bgAudio.paused) {
-        // If no src is set, use a placeholder or alert user
         if (!bgAudio.src) {
             alert("Please upload a background track first!");
             return;
@@ -79,59 +124,101 @@ uploadBgInput.addEventListener('change', (e) => {
     }
 });
 
+// Utility to calculate midi note
+function getMidiNote(noteStr) {
+    const note = noteStr.slice(0, -1);
+    const octave = parseInt(noteStr.slice(-1));
+    const index = allNotes.indexOf(note);
+    return index + (octave + 1) * 12; // C3 is 48
+}
+
 // Synthesizer Logic
 function startNote(noteKey, fromPlayback = false) {
-    initAudio();
+    if (!audioInitialized) initAudio();
     if (!noteKey) return;
 
-    const note = noteKey.getAttribute('data-note');
-    const freq = noteFrequencies[note];
+    const noteStr = noteKey.getAttribute('data-note');
     
-    // Don't restart if already playing
-    if (activeOscillators[note]) return;
+    if (activeNodes[noteStr]) return; // Already playing
 
     noteKey.classList.add('active');
-
-    const oscillator = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-
-    oscillator.type = currentTone;
-    oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
-    // Envelope (Attack)
-    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
-    gainNode.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + 0.05);
-
-    oscillator.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    
-    oscillator.start();
-
-    activeOscillators[note] = { oscillator, gainNode };
 
     if (isRecording && !fromPlayback) {
         recordedNotes.push({ type: 'start', key: noteKey, time: Date.now() - recordingStartTime });
     }
+
+    if (!audioCtx) return;
+
+    const originalMidi = getMidiNote(noteStr);
+    const effectiveMidi = originalMidi + currentTranspose + currentOctaveShift * 12;
+
+    // Map to a sample we have (C4 to B4 is 60 to 71, C5 is 72)
+    let sampleMidi = effectiveMidi;
+    let octaveDiff = 0;
+    while (sampleMidi < 60) {
+        sampleMidi += 12;
+        octaveDiff -= 1;
+    }
+    while (sampleMidi > 71 && sampleMidi !== 72) {
+        sampleMidi -= 12;
+        octaveDiff += 1;
+    }
+
+    // Identify which sample to use
+    let sampleName = "C4";
+    if (sampleMidi === 72) {
+        sampleName = "C5";
+    } else {
+        sampleName = allNotes[sampleMidi - 60] + "4";
+    }
+
+    const buffer = audioBuffers[sampleName];
+    if (!buffer) return; // Sample not loaded yet
+
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    
+    // Loop the middle 50% of the sample to avoid attack/decay clicks and restarts
+    // This creates a smooth continuous tone
+    source.loopStart = buffer.duration * 0.25;
+    source.loopEnd = buffer.duration * 0.75;
+    
+    // Playback rate for octave shifting
+    source.playbackRate.value = Math.pow(2, octaveDiff);
+
+    const gainNode = audioCtx.createGain();
+
+    // ADSR Envelope
+    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+    gainNode.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + 0.05);
+
+    source.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    source.start(0);
+
+    activeNodes[noteStr] = { source, gainNode };
 }
 
 function stopNote(noteKey, fromPlayback = false) {
     if (!noteKey) return;
     
-    const note = noteKey.getAttribute('data-note');
+    const noteStr = noteKey.getAttribute('data-note');
     noteKey.classList.remove('active');
 
-    const activeNode = activeOscillators[note];
+    const activeNode = activeNodes[noteStr];
     if (activeNode) {
-        const { oscillator, gainNode } = activeNode;
+        const { source, gainNode } = activeNode;
         
-        // Envelope (Release)
+        // Envelope Release
         gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
         gainNode.gain.setValueAtTime(gainNode.gain.value, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
         
-        oscillator.stop(audioCtx.currentTime + 0.1);
+        source.stop(audioCtx.currentTime + 0.3);
         
-        delete activeOscillators[note];
+        delete activeNodes[noteStr];
 
         if (isRecording && !fromPlayback) {
             recordedNotes.push({ type: 'stop', key: noteKey, time: Date.now() - recordingStartTime });

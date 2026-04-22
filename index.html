@@ -17,13 +17,38 @@
                     <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5">
                 </div>
                 <div class="control-item">
-                    <label for="tone">Tone</label>
-                    <select id="tone" class="dropdown">
-                        <option value="sine">Sine (Soft)</option>
-                        <option value="triangle" selected>Triangle (Piano-like)</option>
-                        <option value="sawtooth">Sawtooth (Synth)</option>
-                        <option value="square">Square (Organ)</option>
+                    <label for="transpose">Set Sa</label>
+                    <select id="transpose" class="dropdown">
+                        <option value="-12">C (Lower)</option>
+                        <option value="-11">C# / Db</option>
+                        <option value="-10">D</option>
+                        <option value="-9">D# / Eb</option>
+                        <option value="-8">E</option>
+                        <option value="-7">F</option>
+                        <option value="-6">F# / Gb</option>
+                        <option value="-5">G</option>
+                        <option value="-4">G# / Ab</option>
+                        <option value="-3">A</option>
+                        <option value="-2">A# / Bb</option>
+                        <option value="-1">B</option>
+                        <option value="0" selected>C (Middle)</option>
+                        <option value="1">C# / Db (High)</option>
+                        <option value="2">D (High)</option>
+                        <option value="3">D# / Eb (High)</option>
+                        <option value="4">E (High)</option>
+                        <option value="5">F (High)</option>
                     </select>
+                </div>
+                <div class="control-item">
+                    <label>Octave</label>
+                    <div class="record-buttons" style="display: flex; gap: 5px;">
+                        <button id="octave-down" class="btn">-</button>
+                        <button id="octave-up" class="btn">+</button>
+                    </div>
+                </div>
+                <div class="control-item">
+                    <label>Labels</label>
+                    <button id="label-toggle" class="btn">Letters</button>
                 </div>
             </div>
 
