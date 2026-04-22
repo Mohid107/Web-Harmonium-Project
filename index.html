@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Harmonium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="harmonium-container">
+        
+        <div class="top-panel">
+            <div class="controls-group">
+                <div class="control-item">
+                    <label for="volume">Volume</label>
+                    <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5">
+                </div>
+                <div class="control-item">
+                    <label for="tone">Tone</label>
+                    <select id="tone" class="dropdown">
+                        <option value="sine">Sine (Soft)</option>
+                        <option value="triangle" selected>Triangle (Piano-like)</option>
+                        <option value="sawtooth">Sawtooth (Synth)</option>
+                        <option value="square">Square (Organ)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="controls-group bg-music-controls">
+                <div class="control-item">
+                    <label>Background Music</label>
+                    <div class="bg-buttons">
+                        <button id="toggle-bg-btn" class="btn">Play Beat</button>
+                        <label for="upload-bg" class="btn upload-btn">Upload</label>
+                        <input type="file" id="upload-bg" accept="audio/*" style="display: none;">
+                    </div>
+                </div>
+                <div class="control-item">
+                    <label for="bg-volume">Beat Vol</label>
+                    <input type="range" id="bg-volume" min="0" max="1" step="0.01" value="0.3">
+                </div>
+            </div>
+            
+            <div class="controls-group record-controls">
+                <div class="control-item">
+                    <label>Recording</label>
+                    <div class="record-buttons">
+                        <button id="record-btn" class="btn">Record</button>
+                        <button id="play-btn" class="btn" disabled>Play</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="keyboard">
+            <!-- Lower Octave (C3 - B3) -->
+            <div class="key white" data-note="C3" data-key="Z"><span class="label">Z</span></div>
+            <div class="key black" data-note="Db3" data-key="S"><span class="label">S</span></div>
+            <div class="key white" data-note="D3" data-key="X"><span class="label">X</span></div>
+            <div class="key black" data-note="Eb3" data-key="D"><span class="label">D</span></div>
+            <div class="key white" data-note="E3" data-key="C"><span class="label">C</span></div>
+            <div class="key white" data-note="F3" data-key="V"><span class="label">V</span></div>
+            <div class="key black" data-note="Gb3" data-key="G"><span class="label">G</span></div>
+            <div class="key white" data-note="G3" data-key="B"><span class="label">B</span></div>
+            <div class="key black" data-note="Ab3" data-key="H"><span class="label">H</span></div>
+            <div class="key white" data-note="A3" data-key="N"><span class="label">N</span></div>
+            <div class="key black" data-note="Bb3" data-key="J"><span class="label">J</span></div>
+            <div class="key white" data-note="B3" data-key="M"><span class="label">M</span></div>
+
+            <!-- Upper Octave (C4 - B4) -->
+            <div class="key white" data-note="C4" data-key="Q"><span class="label">Q</span></div>
+            <div class="key black" data-note="Db4" data-key="2"><span class="label">2</span></div>
+            <div class="key white" data-note="D4" data-key="W"><span class="label">W</span></div>
+            <div class="key black" data-note="Eb4" data-key="3"><span class="label">3</span></div>
+            <div class="key white" data-note="E4" data-key="E"><span class="label">E</span></div>
+            <div class="key white" data-note="F4" data-key="R"><span class="label">R</span></div>
+            <div class="key black" data-note="Gb4" data-key="5"><span class="label">5</span></div>
+            <div class="key white" data-note="G4" data-key="T"><span class="label">T</span></div>
+            <div class="key black" data-note="Ab4" data-key="6"><span class="label">6</span></div>
+            <div class="key white" data-note="A4" data-key="Y"><span class="label">Y</span></div>
+            <div class="key black" data-note="Bb4" data-key="7"><span class="label">7</span></div>
+            <div class="key white" data-note="B4" data-key="U"><span class="label">U</span></div>
+
+            <!-- Top C (C5) -->
+            <div class="key white" data-note="C5" data-key="I"><span class="label">I</span></div>
+        </div>
+    </div>
+
+    <!-- Hidden audio element for background music -->
+    <audio id="bg-audio" loop></audio>
+
+    <script src="script.js"></script>
+</body>
+</html>
