@@ -179,10 +179,23 @@ function startNote(noteKey, fromPlayback = false) {
     source.buffer = buffer;
     source.loop = true;
     
-    // Loop the middle 50% of the sample to avoid attack/decay clicks and restarts
-    // This creates a smooth continuous tone
-    source.loopStart = buffer.duration * 0.25;
-    source.loopEnd = buffer.duration * 0.75;
+    // Loop the middle 50% of the sample, snapped to zero-crossings to avoid sharp clicks
+    const channelData = buffer.getChannelData(0);
+    let startSample = Math.floor(channelData.length * 0.25);
+    let endSample = Math.floor(channelData.length * 0.75);
+
+    // Find zero-crossing with positive slope for startSample
+    while (startSample < channelData.length - 1 && !(channelData[startSample] <= 0 && channelData[startSample + 1] > 0)) {
+        startSample++;
+    }
+
+    // Find zero-crossing with positive slope for endSample
+    while (endSample < channelData.length - 1 && !(channelData[endSample] <= 0 && channelData[endSample + 1] > 0)) {
+        endSample++;
+    }
+
+    source.loopStart = startSample / buffer.sampleRate;
+    source.loopEnd = endSample / buffer.sampleRate;
     
     // Playback rate for octave shifting
     source.playbackRate.value = Math.pow(2, octaveDiff);
